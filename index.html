@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Semáforo Inteligente</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .traffic-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(45deg, #2980b9, #3498db);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-active {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+        }
+
+        .btn-inactive {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-box h3 {
+            color: #7f8c8d;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .stat-box p {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .intersection {
+            position: relative;
+            height: 500px;
+            background: #34495e;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 4px solid #2c3e50;
+        }
+
+        .road {
+            position: absolute;
+            background: #7f8c8d;
+        }
+
+        .road-horizontal {
+            width: 100%;
+            height: 100px;
+            top: 200px;
+            border-top: 3px dashed #ecf0f1;
+            border-bottom: 3px dashed #ecf0f1;
+        }
+
+        .road-vertical {
+            width: 100px;
+            height: 100%;
+            left: 450px;
+            border-left: 3px dashed #ecf0f1;
+            border-right: 3px dashed #ecf0f1;
+        }
+
+        .crosswalk {
+            position: absolute;
+            background: white;
+            z-index: 2;
+        }
+
+        .crosswalk.north {
+            top: 170px;
+            left: 450px;
+            width: 100px;
+            height: 30px;
+            background-image: repeating-linear-gradient(
+                to right,
+                white,
+                white 10px,
+                transparent 10px,
+                transparent 20px
+            );
+        }
+
+        .crosswalk.south {
+            bottom: 170px;
+            left: 450px;
+            width: 100px;
+            height: 30px;
+            background-image: repeating-linear-gradient(
+                to right,
+                white,
+                white 10px,
+                transparent 10px,
+                transparent 20px
+            );
+        }
+
+        .crosswalk.east {
+            top: 200px;
+            right: 170px;
+            width: 30px;
+            height: 100px;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                white,
+                white 10px,
+                transparent 10px,
+                transparent 20px
+            );
+        }
+
+        .crosswalk.west {
+            top: 200px;
+            left: 170px;
+            width: 30px;
+            height: 100px;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                white,
+                white 10px,
+                transparent 10px,
+                transparent 20px
+            );
+        }
+
+        .traffic-light {
+            position: absolute;
+            width: 40px;
+            height: 120px;
+            background: #2c3e50;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-around;
+            padding: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            z-index: 5;
+            transition: opacity 0.3s;
+        }
+
+        .traffic-light.inactive {
+            opacity: 0.3;
+        }
+
+        .light {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #555;
+            transition: all 0.3s ease;
+        }
+
+        .light.active.red { background: #e74c3c; box-shadow: 0 0 20px #e74c3c; }
+        .light.active.yellow { background: #f39c12; box-shadow: 0 0 20px #f39c12; }
+        .light.active.green { background: #2ecc71; box-shadow: 0 0 20px #2ecc71; }
+
+        .traffic-light.north { top: 70px; left: 455px; }
+        .traffic-light.south { bottom: 70px; left: 455px; transform: rotate(180deg); }
+        .traffic-light.east { top: 200px; right: 70px; transform: rotate(90deg); }
+        .traffic-light.west { top: 200px; left: 70px; transform: rotate(-90deg); }
+
+        .car {
+            position: absolute;
+            width: 70px;
+            height: 35px;
+            border-radius: 8px;
+            transition: transform 0.5s ease-in-out;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .car.normal { background: #3498db; }
+        .car.emergency { background: #e74c3c; animation: emergencyFlash 1s infinite; }
+        .car.public { background: #f39c12; }
+
+        .car.north { transform: rotate(0deg); }
+        .car.south { transform: rotate(180deg); }
+        .car.east { transform: rotate(90deg); }
+        .car.west { transform: rotate(-90deg); }
+
+        .log-container {
+            height: 150px;
+            overflow-y: auto;
+            background: #2c3e50;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 3px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes emergencyFlash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @media (max-width: 768px) {
+            .intersection {
+                height: 300px;
+            }
+            
+            .road-vertical {
+                left: 100px;
+            }
+            
+            .traffic-light.north,
+            .traffic-light.south {
+                left: 105px;
+            }
+            
+            .crosswalk.north,
+            .crosswalk.south {
+                left: 100px;
+                width: 100px;
+            }
+            
+            .crosswalk.east,
+            .crosswalk.west {
+                width: 30px;
+                height: 100px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚦 Sistema de Semáforo Inteligente</h1>
+        
+        <div class="controls">
+            <button id="startBtn">▶ Iniciar</button>
+            <button id="stopBtn">⏹ Detener</button>
+            <button id="addEmergency">🚑 Add Emergencia</button>
+            <button id="toggleEmergency">🚨 Modo Emergencia</button>
+        </div>
+
+        <div class="traffic-controls">
+            <button id="toggleNorth" class="btn-active">Norte 🔴</button>
+            <button id="toggleSouth" class="btn-active">Sur 🔴</button>
+            <button id="toggleEast" class="btn-active">Este 🟢</button>
+            <button id="toggleWest" class="btn-active">Oeste 🟢</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <h3>Tiempo Restante</h3>
+                <p id="timeRemaining">30s</p>
+            </div>
+            <div class="stat-box">
+                <h3>Autos en Horizontal</h3>
+                <p id="carsHorizontal">0</p>
+            </div>
+            <div class="stat-box">
+                <h3>Autos en Vertical</h3>
+                <p id="carsVertical">0</p>
+            </div>
+            <div class="stat-box">
+                <h3>Total Autos</h3>
+                <p id="totalCars">0</p>
+            </div>
+        </div>
+        
+        <div class="intersection">
+            <div class="road road-horizontal"></div>
+            <div class="road road-vertical"></div>
+            
+            <!-- Pasos peatonales -->
+            <div class="crosswalk north"></div>
+            <div class="crosswalk south"></div>
+            <div class="crosswalk east"></div>
+            <div class="crosswalk west"></div>
+            
+            <!-- Semáforos -->
+            <div class="traffic-light north" id="tl-north">
+                <div class="light red active"></div>
+                <div class="light yellow"></div>
+                <div class="light green"></div>
+            </div>
+            <div class="traffic-light south" id="tl-south">
+                <div class="light red active"></div>
+                <div class="light yellow"></div>
+                <div class="light green"></div>
+            </div>
+            <div class="traffic-light east" id="tl-east">
+                <div class="light red"></div>
+                <div class="light yellow"></div>
+                <div class="light green active"></div>
+            </div>
+            <div class="traffic-light west" id="tl-west">
+                <div class="light red"></div>
+                <div class="light yellow"></div>
+                <div class="light green active"></div>
+            </div>
+            
+            <div id="carsContainer"></div>
+        </div>
+        
+        <div class="log-container" id="logContainer"></div>
+    </div>
+
+    <script>
+        class Auto {
+            constructor(avenida, destino, tipo = "normal") {
+                this.avenida = avenida;
+                this.destino = destino;
+                this.tipo = tipo;
+                this.id = Math.random().toString(36).substr(2, 5);
+                this.tiempoEspera = 0;
+                this.cruzo = false;
+                this.detener = false;
+                
+                // Asignar dirección basada en la avenida
+                if (avenida === "horizontal") {
+                    this.direction = Math.random() > 0.5 ? "east" : "west";
+                } else {
+                    this.direction = Math.random() > 0.5 ? "north" : "south";
+                }
+                
+                this.position = this.generateInitialPosition();
+            }
+            
+            generateInitialPosition() {
+                if (this.direction === "east") return { x: -70, y: 200 };
+                if (this.direction === "west") return { x: 1070, y: 200 };
+                if (this.direction === "north") return { x: 450, y: -70 };
+                if (this.direction === "south") return { x: 450, y: 570 };
+                return { x: 0, y: 0 };
+            }
+            
+            // Verificar si el auto está cerca de la intersección
+            estaEnInterseccion() {
+                if (this.direction === "east") return this.position.x > 350 && this.position.x < 550;
+                if (this.direction === "west") return this.position.x < 650 && this.position.x > 450;
+                if (this.direction === "north") return this.position.y > 150 && this.position.y < 350;
+                if (this.direction === "south") return this.position.y < 450 && this.position.y > 250;
+                return false;
+            }
+            
+            // Verificar si el auto está en el paso peatonal
+            estaEnPasoPeatonal() {
+                if (this.direction === "east") return this.position.x >= 350 && this.position.x <= 450;
+                if (this.direction === "west") return this.position.x <= 650 && this.position.x >= 550;
+                if (this.direction === "north") return this.position.y >= 150 && this.position.y <= 250;
+                if (this.direction === "south") return this.position.y <= 450 && this.position.y >= 350;
+                return false;
+            }
+            
+            // Verificar si el semáforo está en rojo para este auto
+            debeDetenerse(semaforoEstado, semaforoActivo) {
+                if (this.tipo === "emergencia") return false;
+                
+                // Si el semáforo no está activo en esta dirección, no hay que detenerse
+                if (!semaforoActivo[this.direction]) return false;
+                
+                return semaforoEstado[this.direction] === "rojo" && this.estaEnPasoPeatonal();
+            }
+            
+            move(semaforoEstado, semaforoActivo) {
+                // Verificar si debe detenerse
+                if (this.debeDetenerse(semaforoEstado, semaforoActivo)) {
+                    this.detener = true;
+                    this.tiempoEspera++;
+                    return;
+                }
+                
+                // Si no debe detenerse, continuar moviéndose
+                this.detener = false;
+                const speed = this.tipo === "emergencia" ? 8 : 3;
+                
+                if (this.direction === "east") this.position.x += speed;
+                if (this.direction === "west") this.position.x -= speed;
+                if (this.direction === "north") this.position.y += speed;
+                if (this.direction === "south") this.position.y -= speed;
+                
+                // Si el auto salió de pantalla, marcarlo para eliminar
+                if (this.position.x < -100 || this.position.x > 1100 || 
+                    this.position.y < -100 || this.position.y > 600) {
+                    this.cruzo = true;
+                }
+            }
+            
+            render() {
+                let carElement = document.getElementById(`car-${this.id}`);
+                
+                if (!carElement) {
+                    carElement = document.createElement('div');
+                    carElement.id = `car-${this.id}`;
+                    carElement.className = `car ${this.tipo} ${this.direction}`;
+                    carElement.textContent = this.tipo === "emergencia" ? "🚑" : "🚗";
+                    document.getElementById('carsContainer').appendChild(carElement);
+                }
+                
+                carElement.textContent = this.tipo === "emergencia" ? "🚑" : "🚗";
+                carElement.style.left = `${this.position.x}px`;
+                carElement.style.top = `${this.position.y}px`;
+                
+                return carElement;
+            }
+        }
+
+        class SistemaSemaforo {
+            constructor() {
+                // Estados de los semáforos para cada dirección
+                this.semaforoEstado = {
+                    north: "rojo",
+                    south: "rojo",
+                    east: "verde",
+                    west: "verde"
+                };
+                
+                // Control de qué semáforos están activos
+                this.semaforoActivo = {
+                    north: true,
+                    south: true,
+                    east: true,
+                    west: true
+                };
+                
+                this.tiempoRestante = 30;
+                this.emergencia = false;
+                this.autos = [];
+                this.contadorAutos = 0;
+                this.simulationInterval = null;
+                this.animationInterval = null;
+            }
+            
+            start() {
+                this.stop();
+                this.simulationInterval = setInterval(() => this.simular(), 1000);
+                this.animationInterval = setInterval(() => this.animate(), 50);
+                this.addLog("Sistema iniciado");
+            }
+            
+            stop() {
+                if (this.simulationInterval) clearInterval(this.simulationInterval);
+                if (this.animationInterval) clearInterval(this.animationInterval);
+                this.addLog("Sistema detenido");
+            }
+            
+            addLog(message) {
+                const logContainer = document.getElementById('logContainer');
+                const logEntry = document.createElement('div');
+                logEntry.className = 'log-entry';
+                logEntry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+                logContainer.appendChild(logEntry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+            }
+            
+            generarAuto() {
+                if (Math.random() < 0.3) {
+                    const avenidas = ["horizontal", "vertical"];
+                    const tipos = ["normal", "normal", "normal", "publico", "emergencia"];
+                    
+                    const avenida = avenidas[Math.floor(Math.random() * avenidas.length)];
+                    const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+                    
+                    const nuevoAuto = new Auto(avenida, "derecho", tipo);
+                    this.autos.push(nuevoAuto);
+                    this.contadorAutos++;
+                    
+                    this.addLog(`🚗 Auto ${nuevoAuto.id} llegó por ${avenida.toUpperCase()} (${tipo})`);
+                }
+            }
+            
+            animate() {
+                // Mover y renderizar autos
+                this.autos.forEach(auto => {
+                    if (!auto.cruzo) {
+                        auto.move(this.semaforoEstado, this.semaforoActivo);
+                        auto.render();
+                    }
+                });
+                
+                // Eliminar autos que ya cruzaron
+                this.autos = this.autos.filter(auto => !auto.cruzo);
+                
+                // Actualizar estadísticas
+                document.getElementById('carsHorizontal').textContent = 
+                    this.autos.filter(auto => auto.avenida === "horizontal").length;
+                document.getElementById('carsVertical').textContent = 
+                    this.autos.filter(auto => auto.avenida === "vertical").length;
+                document.getElementById('totalCars').textContent = this.autos.length;
+                document.getElementById('timeRemaining').textContent = `${this.tiempoRestante}s`;
+            }
+            
+            updateTrafficLights() {
+                // Actualizar semáforos visualmente
+                for (const direction in this.semaforoEstado) {
+                    const lightElement = document.getElementById(`tl-${direction}`);
+                    if (lightElement) {
+                        const red = lightElement.querySelector('.red');
+                        const yellow = lightElement.querySelector('.yellow');
+                        const green = lightElement.querySelector('.green');
+                        
+                        // Actualizar estado visual
+                        red.classList.toggle('active', this.semaforoEstado[direction] === 'rojo');
+                        yellow.classList.toggle('active', this.semaforoEstado[direction] === 'amarillo');
+                        green.classList.toggle('active', this.semaforoEstado[direction] === 'verde');
+                        
+                        // Actualizar estado activo/inactivo
+                        lightElement.classList.toggle('inactive', !this.semaforoActivo[direction]);
+                    }
+                }
+                
+                // Actualizar botones
+                for (const direction in this.semaforoActivo) {
+                    const button = document.getElementById(`toggle${direction.charAt(0).toUpperCase() + direction.slice(1)}`);
+                    if (button) {
+                        if (this.semaforoActivo[direction]) {
+                            button.classList.remove('btn-inactive');
+                            button.classList.add('btn-active');
+                        } else {
+                            button.classList.remove('btn-active');
+                            button.classList.add('btn-inactive');
+                        }
+                    }
+                }
+            }
+            
+            cambiarSemaforos() {
+                // Cambiar semáforos solo si están activos
+                if (this.semaforoEstado.east === "verde" && this.tiempoRestante === 0) {
+                    // Cambiar a amarillo
+                    if (this.semaforoActivo.east) this.semaforoEstado.east = "amarillo";
+                    if (this.semaforoActivo.west) this.semaforoEstado.west = "amarillo";
+                    this.tiempoRestante = 5;
+                    this.addLog("🟡 SEMÁFOROS HORIZONTALES CAMBIAN A AMARILLO");
+                    
+                } else if (this.semaforoEstado.east === "amarillo" && this.tiempoRestante === 0) {
+                    // Cambiar a rojo en horizontales, verde en verticales
+                    if (this.semaforoActivo.east) this.semaforoEstado.east = "rojo";
+                    if (this.semaforoActivo.west) this.semaforoEstado.west = "rojo";
+                    if (this.semaforoActivo.north) this.semaforoEstado.north = "verde";
+                    if (this.semaforoActivo.south) this.semaforoEstado.south = "verde";
+                    this.tiempoRestante = 20;
+                    this.addLog("🔴 SEMÁFOROS HORIZONTALES CAMBIAN A ROJO");
+                    this.addLog("🟢 SEMÁFOROS VERTICALES CAMBIAN A VERDE");
+                    
+                } else if (this.semaforoEstado.north === "verde" && this.tiempoRestante === 0) {
+                    // Cambiar a amarillo
+                    if (this.semaforoActivo.north) this.semaforoEstado.north = "amarillo";
+                    if (this.semaforoActivo.south) this.semaforoEstado.south = "amarillo";
+                    this.tiempoRestante = 5;
+                    this.addLog("🟡 SEMÁFOROS VERTICALES CAMBIAN A AMARILLO");
+                    
+                } else if (this.semaforoEstado.north === "amarillo" && this.tiempoRestante === 0) {
+                    // Cambiar a rojo en verticales, verde en horizontales
+                    if (this.semaforoActivo.north) this.semaforoEstado.north = "rojo";
+                    if (this.semaforoActivo.south) this.semaforoEstado.south = "rojo";
+                    if (this.semaforoActivo.east) this.semaforoEstado.east = "verde";
+                    if (this.semaforoActivo.west) this.semaforoEstado.west = "verde";
+                    this.tiempoRestante = 30;
+                    this.addLog("🔴 SEMÁFOROS VERTICALES CAMBIAN A ROJO");
+                    this.addLog("🟢 SEMÁFOROS HORIZONTALES CAMBIAN A VERDE");
+                }
+                
+                this.updateTrafficLights();
+            }
+            
+            simular() {
+                this.generarAuto();
+                this.cambiarSemaforos();
+                
+                this.tiempoRestante--;
+                if (this.tiempoRestante < 0) this.tiempoRestante = 0;
+            }
+            
+            addEmergencyVehicle() {
+                const avenidas = ["horizontal", "vertical"];
+                const avenida = avenidas[Math.floor(Math.random() * avenidas.length)];
+                const emergencyCar = new Auto(avenida, "derecho", "emergencia");
+                this.autos.push(emergencyCar);
+                this.addLog(`🚑 VEHÍCULO DE EMERGENCIA agregado por ${avenida.toUpperCase()}`);
+            }
+            
+            toggleEmergencyMode() {
+                this.emergencia = !this.emergencia;
+                this.addLog(this.emergencia ? "🚨 MODO EMERGENCIA ACTIVADO" : "✅ Modo emergencia desactivado");
+            }
+            
+            toggleTrafficLight(direction) {
+                this.semaforoActivo[direction] = !this.semaforoActivo[direction];
+                this.addLog(`🚦 Semáforo ${direction.toUpperCase()} ${this.semaforoActivo[direction] ? 'activado' : 'desactivado'}`);
+                this.updateTrafficLights();
+            }
+        }
+
+        // Inicializar el sistema
+        const sistema = new SistemaSemaforo();
+
+        // Configurar event listeners
+        document.getElementById('startBtn').addEventListener('click', () => sistema.start());
+        document.getElementById('stopBtn').addEventListener('click', () => sistema.stop());
+        document.getElementById('addEmergency').addEventListener('click', () => sistema.addEmergencyVehicle());
+        document.getElementById('toggleEmergency').addEventListener('click', () => sistema.toggleEmergencyMode());
+
+        // Event listeners para los semáforos
+        document.getElementById('toggleNorth').addEventListener('click', () => sistema.toggleTrafficLight('north'));
+        document.getElementById('toggleSouth').addEventListener('click', () => sistema.toggleTrafficLight('south'));
+        document.getElementById('toggleEast').addEventListener('click', () => sistema.toggleTrafficLight('east'));
+        document.getElementById('toggleWest').addEventListener('click', () => sistema.toggleTrafficLight('west'));
+
+        // Inicializar semáforos visualmente
+        sistema.updateTrafficLights();
+        sistema.addLog("Sistema de semáforo inicializado. Listo para comenzar.");
+    </script>
+</body>
+</html>
